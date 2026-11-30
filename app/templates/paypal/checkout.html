@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pagar con PayPal · Sandbox ContaBox</title>
+  <link href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}" rel="stylesheet">
+  <style>
+    body { background: #f2f4f8; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    .caja-pago { max-width: 440px; margin: 32px auto; }
+    .marca-pp { font-weight: 800; font-size: 1.9rem; letter-spacing: -.5px; color: #1a3a8a; }
+    .marca-pp span { color: #2790d8; }
+    .aviso-sandbox { background: #fff4d6; border: 1px solid #f0d27a; color: #6b5212; }
+    .btn-pagar { background: #1a3a8a; color: #fff; border-radius: 999px; font-weight: 600; }
+    .btn-pagar:hover { background: #142e6e; color: #fff; }
+    .monto { font-size: 2rem; font-weight: 700; }
+    .cuentas code { user-select: all; }
+  </style>
+</head>
+<body>
+<div class="caja-pago px-3">
+  <div class="text-center mb-3">
+    <div class="marca-pp">Pay<span>Pal</span></div>
+    <div class="small text-muted">Pasarela simulada · entorno sandbox de ContaBox</div>
+  </div>
+  <div class="aviso-sandbox rounded small p-2 mb-3 text-center">
+    Entorno de prueba: no se realizan cobros reales.
+  </div>
+
+  <div class="card shadow-sm border-0">
+    <div class="card-body p-4">
+    {% if orden is none %}
+      <div class="alert alert-danger mb-0">{{ error }}</div>
+    {% else %}
+      <div class="text-center mb-3">
+        <div class="small text-muted">Pago a {{ empresa.nombre_fantasia or empresa.razon_social }}</div>
+        <div class="monto">USD {{ '%.2f' | format(orden.monto_usd) }}</div>
+        <div class="small text-muted">Total de la compra: {{ orden.monto_clp | pesos }} CLP · tasa {{ orden.tasa_cambio | numero }} CLP/USD</div>
+        <div class="small text-muted">Orden {{ orden.orden_id }}</div>
+      </div>
+
+      {% if error %}<div class="alert alert-danger small py-2">{{ error }}</div>{% endif %}
+
+      {% if orden.estado == 'CREATED' %}
+        <form method="post" autocomplete="off">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="token" value="{{ orden.orden_id }}">
+          <div class="mb-2">
+            <label class="form-label small" for="email">Correo de la cuenta PayPal</label>
+            <input class="form-control" id="email" name="email" type="email" required value="{{ request.form.get('email', '') }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label small" for="password">Contraseña</label>
+            <input class="form-control" id="password" name="password" type="password" required>
+          </div>
+          <button class="btn btn-pagar w-100 py-2" name="accion" value="pagar">Pagar ahora</button>
+          <button class="btn btn-link w-100 mt-1 text-muted" name="accion" value="cancelar" formnovalidate>Cancelar y volver a la tienda</button>
+        </form>
+        <details class="small mt-3 cuentas">
+          <summary class="text-muted">Cuentas de prueba del sandbox</summary>
+          <table class="table table-sm small mt-2 mb-0">
+            <tr><th>Correo</th><th>Clave</th><th>Resultado</th></tr>
+            {% for correo, (clave, resultado) in cuentas.items() %}
+            <tr><td><code>{{ correo }}</code></td><td><code>{{ clave }}</code></td>
+                <td>{{ 'Aprueba' if resultado == 'APROBAR' else 'Rechaza (sin fondos)' }}</td></tr>
+            {% endfor %}
+          </table>
+        </details>
+      {% elif orden.estado == 'APPROVED' %}
+        <div class="alert alert-success text-center mb-2" id="resultado" data-estado="APPROVED">
+          <strong>Pago aprobado</strong><br>
+          <span class="small">Cuenta {{ orden.pagador_email }}. La caja está confirmando la venta.</span>
+        </div>
+        <p class="small text-muted text-center mb-0">Esta ventana se cerrará sola. Si no, ciérrala y vuelve a la caja.</p>
+      {% elif orden.estado == 'COMPLETED' %}
+        <div class="alert alert-success text-center mb-0" id="resultado" data-estado="COMPLETED">
+          <strong>Pago completado</strong><br><span class="small">ID de transacción {{ orden.captura_id }}</span>
+        </div>
+      {% else %}
+        <div class="alert alert-secondary text-center mb-2" id="resultado" data-estado="VOIDED">
+          <strong>Pago cancelado</strong><br><span class="small">No se realizó ningún cobro.</span>
+        </div>
+        <p class="small text-muted text-center mb-0">Puedes cerrar esta ventana y volver a la caja.</p>
+      {% endif %}
+    {% endif %}
+    </div>
+  </div>
+  <p class="text-center small text-muted mt-3">Simulación educativa de la API de pagos. No es un sitio de PayPal.</p>
+</div>
+{% if orden and orden.estado in ('APPROVED', 'VOIDED') %}
+<script>
+  // Avisa a la caja (ventana que abrió el pago) y cierra la ventana emergente.
+  (function () {
+    var datos = {paypal: true, orden: "{{ orden.orden_id }}", estado: "{{ orden.estado }}"};
+    if (window.opener && !window.opener.closed) {
+      window.opener.postMessage(datos, window.location.origin);
+      setTimeout(function () { window.close(); }, 1500);
+    }
+  })();
+</script>
+{% endif %}
+</body>
+</html>

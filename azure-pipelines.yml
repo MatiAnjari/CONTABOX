@@ -1,0 +1,33 @@
+# Azure Pipelines: ejecuta la suite de pruebas de ContaBox en cada push a main.
+# Agente Microsoft (ubuntu-latest) con MySQL preinstalado (usuario root / clave root).
+trigger:
+  branches:
+    include: [main]
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: '3.12'
+
+  - script: |
+      sudo systemctl start mysql.service
+      mysql -uroot -proot -e "SELECT VERSION();"
+    displayName: Iniciar MySQL
+
+  - script: |
+      python -m pip install --upgrade pip
+      pip install -r requirements.txt pytest
+      printf "SECRET_KEY=ci\nMYSQL_HOST=127.0.0.1\nMYSQL_PORT=3306\nMYSQL_USER=root\nMYSQL_PASSWORD=root\nMYSQL_DATABASE=contabox\n" > .env
+    displayName: Instalar dependencias
+
+  - script: python -m pytest tests -v --junitxml=resultados-pruebas.xml
+    displayName: Pruebas unitarias, de integración y de seguridad
+
+  - task: PublishTestResults@2
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFiles: resultados-pruebas.xml
+      testRunTitle: ContaBox - pytest

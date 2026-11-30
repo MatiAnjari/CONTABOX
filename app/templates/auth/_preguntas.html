@@ -1,0 +1,23 @@
+{# Preguntas de seguridad: se usan para recuperar la contraseña del empleador. Requiere `preguntas` y `form`. #}
+<fieldset class="js-preguntas mb-2">
+  <legend class="form-label fs-6 mb-1">Preguntas de seguridad</legend>
+  <p class="form-text mt-0">Elige dos preguntas distintas. Te las pediremos si olvidas tu contraseña. No importan mayúsculas ni tildes.</p>
+  {% for n in (1, 2) %}
+  <div class="row g-2 mb-2">
+    <div class="col-sm-6">
+      <label class="visually-hidden" for="pregunta_{{ n }}">Pregunta {{ n }}</label>
+      <select class="form-select" id="pregunta_{{ n }}" name="pregunta_{{ n }}" required>
+        <option value="">Pregunta {{ n }}…</option>
+        {% for clave, texto in preguntas.items() %}
+          <option value="{{ clave }}" {{ 'selected' if form['pregunta_' ~ n] == clave }}>{{ texto }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-sm-6">
+      <label class="visually-hidden" for="respuesta_{{ n }}">Respuesta {{ n }}</label>
+      <input class="form-control" id="respuesta_{{ n }}" name="respuesta_{{ n }}" maxlength="80" required autocomplete="off"
+             placeholder="Tu respuesta">
+    </div>
+  </div>
+  {% endfor %}
+</fieldset>

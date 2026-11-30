@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block titulo %}Recuperar contraseña{% endblock %}
+{% block body_clase %}fondo-auth{% endblock %}
+{% block contenido %}
+<div class="tarjeta-auth">
+  {% include "auth/_marca.html" %}
+  <div class="card card-vidrio p-4">
+    <h2 class="h5 mb-1">Recuperar contraseña</h2>
+    <p class="small text-body-secondary mb-3">
+      Paso {{ {'datos': 1, 'preguntas': 2, 'nueva': 3}[paso] }} de 3 ·
+      {{ {'datos': 'Tus datos', 'preguntas': 'Preguntas de seguridad', 'nueva': 'Nueva contraseña'}[paso] }}
+    </p>
+    <form method="post" autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if paso == 'datos' %}
+        <p class="small">Para empleadores. Si eres trabajador, pide a tu empleador que restablezca tu contraseña.</p>
+        <div class="mb-3">
+          <label class="form-label" for="rut">RUT</label>
+          <input class="form-control" id="rut" name="rut" value="{{ form.rut or '' }}" placeholder="12.345.678-5" required autofocus>
+        </div>
+        <div class="row">
+          <div class="col-sm-6 mb-3"><label class="form-label" for="nombre">Nombre</label>
+            <input class="form-control" id="nombre" name="nombre" value="{{ form.nombre or '' }}" maxlength="80" required></div>
+          <div class="col-sm-6 mb-3"><label class="form-label" for="apellido">Apellido</label>
+            <input class="form-control" id="apellido" name="apellido" value="{{ form.apellido or '' }}" maxlength="80" required></div>
+        </div>
+        <button class="btn btn-marca w-100">Continuar</button>
+      {% elif paso == 'preguntas' %}
+        {% for n in (1, 2) %}
+        <div class="mb-3">
+          <label class="form-label" for="respuesta_{{ n }}">{{ textos[n] }}</label>
+          <input class="form-control" id="respuesta_{{ n }}" name="respuesta_{{ n }}" maxlength="80" required {{ 'autofocus' if n == 1 }}>
+        </div>
+        {% endfor %}
+        <button class="btn btn-marca w-100">Verificar respuestas</button>
+      {% else %}
+        <div class="alert alert-success small py-2">Respuestas correctas. Escribe tu nueva contraseña dos veces.</div>
+        <div class="mb-3"><label class="form-label" for="password">Nueva contraseña</label>
+          <input class="form-control" id="password" type="password" name="password" minlength="8" required autocomplete="new-password" autofocus></div>
+        <div class="mb-3"><label class="form-label" for="password2">Repite la nueva contraseña</label>
+          <input class="form-control" id="password2" type="password" name="password2" minlength="8" required autocomplete="new-password"></div>
+        <p class="form-text">Mínimo 8 caracteres, con letras y números.</p>
+        <button class="btn btn-marca w-100">Guardar nueva contraseña</button>
+      {% endif %}
+    </form>
+  </div>
+  <p class="text-center mt-3 small">
+    {% if paso != 'datos' %}<a href="{{ url_for('auth.recuperar', reiniciar=1) }}">Empezar de nuevo</a> · {% endif %}
+    <a href="{{ url_for('auth.login') }}">Volver al inicio de sesión</a>
+  </p>
+</div>
+{% endblock %}
